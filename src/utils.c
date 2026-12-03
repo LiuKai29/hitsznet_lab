@@ -104,5 +104,24 @@ typedef struct peso_hdr {
  * @return uint16_t 计算得到的16位校验和
  */
 uint16_t transport_checksum(uint8_t protocol, buf_t *buf, uint8_t *src_ip, uint8_t *dst_ip) {
-    // TO-DO
+    size_t orig_len = buf->len;
+    uint8_t saved[sizeof(peso_hdr_t)];
+    memcpy(saved, buf->data - sizeof(peso_hdr_t), sizeof(peso_hdr_t));
+
+    if (buf_add_header(buf, sizeof(peso_hdr_t)) != 0)
+        return 0;
+
+    peso_hdr_t *peso = (peso_hdr_t *)buf->data;
+    memcpy(peso->src_ip, src_ip, NET_IP_LEN);
+    memcpy(peso->dst_ip, dst_ip, NET_IP_LEN);
+    peso->placeholder = 0;
+    peso->protocol = protocol;
+    peso->total_len16 = swap16((uint16_t)orig_len);
+
+    uint16_t checksum = checksum16((uint16_t *)buf->data, buf->len);
+
+    buf_remove_header(buf, sizeof(peso_hdr_t));
+    memcpy(buf->data - sizeof(peso_hdr_t), saved, sizeof(peso_hdr_t));
+
+    return checksum;
 }

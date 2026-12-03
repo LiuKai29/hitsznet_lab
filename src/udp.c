@@ -16,7 +16,36 @@ map_t udp_table;
  * @param src_ip 源ip地址
  */
 void udp_in(buf_t *buf, uint8_t *src_ip) {
-    // TO-DO
+    if (buf->len < sizeof(udp_hdr_t))
+        return;
+
+    udp_hdr_t *hdr = (udp_hdr_t *)buf->data;
+    uint16_t total_len = swap16(hdr->total_len16);
+    if (total_len < sizeof(udp_hdr_t) || total_len > buf->len)
+        return;
+
+    uint16_t saved_checksum = hdr->checksum16;
+    if (saved_checksum != 0) {
+        hdr->checksum16 = 0;
+        uint16_t calc_checksum = transport_checksum(NET_PROTOCOL_UDP, buf, src_ip, net_if_ip);
+        if (calc_checksum != saved_checksum)
+            return;
+        hdr->checksum16 = saved_checksum;
+    }
+
+    uint16_t dst_port = swap16(hdr->dst_port16);
+    uint16_t src_port = swap16(hdr->src_port16);
+    udp_handler_t *handler = (udp_handler_t *)map_get(&udp_table, &dst_port);
+    if (handler == NULL) {
+        if (buf_add_header(buf, sizeof(ip_hdr_t)) != 0)
+            return;
+        icmp_unreachable(buf, src_ip, ICMP_CODE_PORT_UNREACH);
+        return;
+    }
+
+    if (buf_remove_header(buf, sizeof(udp_hdr_t)) != 0)
+        return;
+    (*handler)(buf->data, buf->len, src_ip, src_port);
 }
 
 /**
@@ -28,7 +57,17 @@ void udp_in(buf_t *buf, uint8_t *src_ip) {
  * @param dst_port 目的端口号
  */
 void udp_out(buf_t *buf, uint16_t src_port, uint8_t *dst_ip, uint16_t dst_port) {
-    // TO-DO
+    if (buf_add_header(buf, sizeof(udp_hdr_t)) != 0)
+        return;
+
+    udp_hdr_t *hdr = (udp_hdr_t *)buf->data;
+    hdr->src_port16 = swap16(src_port);
+    hdr->dst_port16 = swap16(dst_port);
+    hdr->total_len16 = swap16((uint16_t)buf->len);
+    hdr->checksum16 = 0;
+    hdr->checksum16 = transport_checksum(NET_PROTOCOL_UDP, buf, net_if_ip, dst_ip);
+
+    ip_out(buf, dst_ip, NET_PROTOCOL_UDP);
 }
 
 /**
