@@ -23,7 +23,14 @@ typedef enum icmp_code {
     ICMP_CODE_PROTOCOL_UNREACH = 2,  // 协议不可达
     ICMP_CODE_PORT_UNREACH = 3       // 端口不可达
 } icmp_code_t;
+#define ICMP_PING_TIMEOUT_SEC 5  // ICMP请求超时时间(秒)
+
 void icmp_in(buf_t *buf, uint8_t *src_ip);
 void icmp_unreachable(buf_t *recv_buf, uint8_t *src_ip, icmp_code_t code);
+void icmp_req(uint8_t *target_ip);
+void icmp_ping_poll(void);
+int icmp_ping_pending(void);
+void icmp_ping_stats(const uint8_t *target_ip);
+void icmp_ping_reset(void);
 void icmp_init();
 #endif
