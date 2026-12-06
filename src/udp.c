@@ -2,6 +2,7 @@
 
 #include "icmp.h"
 #include "ip.h"
+#include "monitor.h"
 
 /**
  * @brief udp处理程序表
@@ -21,17 +22,22 @@ void udp_in(buf_t *buf, uint8_t *src_ip) {
 
     udp_hdr_t *hdr = (udp_hdr_t *)buf->data;
     uint16_t total_len = swap16(hdr->total_len16);
-    if (total_len < sizeof(udp_hdr_t) || total_len > buf->len)
+    if (total_len < sizeof(udp_hdr_t) || total_len > buf->len) {
+        monitor_record(MON_UDP_ERR, 0);
         return;
+    }
 
     uint16_t saved_checksum = hdr->checksum16;
     if (saved_checksum != 0) {
         hdr->checksum16 = 0;
         uint16_t calc_checksum = transport_checksum(NET_PROTOCOL_UDP, buf, src_ip, net_if_ip);
-        if (calc_checksum != saved_checksum)
+        if (calc_checksum != saved_checksum) {
+            monitor_record(MON_UDP_ERR, 0);
             return;
+        }
         hdr->checksum16 = saved_checksum;
     }
+    monitor_record(MON_UDP_RX, total_len);
 
     uint16_t dst_port = swap16(hdr->dst_port16);
     uint16_t src_port = swap16(hdr->src_port16);
@@ -67,6 +73,7 @@ void udp_out(buf_t *buf, uint16_t src_port, uint8_t *dst_ip, uint16_t dst_port) 
     hdr->checksum16 = 0;
     hdr->checksum16 = transport_checksum(NET_PROTOCOL_UDP, buf, net_if_ip, dst_ip);
 
+    monitor_record(MON_UDP_TX, buf->len);
     ip_out(buf, dst_ip, NET_PROTOCOL_UDP);
 }
 

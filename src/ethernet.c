@@ -3,6 +3,7 @@
 #include "arp.h"
 #include "driver.h"
 #include "ip.h"
+#include "monitor.h"
 #include "utils.h"
 /**
  * @brief 处理一个收到的数据包
@@ -24,6 +25,7 @@ void ethernet_in(buf_t *buf) {
     memcpy(src, hdr->src, NET_MAC_LEN);
     if (buf_remove_header(buf, sizeof(ether_hdr_t)) != 0)
         return;
+    monitor_record(MON_ETH_RX, buf->len + sizeof(ether_hdr_t));
     net_in(buf, protocol, src);
 }
 /**
@@ -45,6 +47,7 @@ void ethernet_out(buf_t *buf, const uint8_t *mac, net_protocol_t protocol) {
     memcpy(hdr->dst, mac, NET_MAC_LEN);
     memcpy(hdr->src, net_if_mac, NET_MAC_LEN);
     hdr->protocol16 = swap16(protocol);
+    monitor_record(MON_ETH_TX, buf->len);
     driver_send(buf);
 }
 /**

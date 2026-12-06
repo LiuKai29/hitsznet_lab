@@ -62,6 +62,7 @@ set(TEST_FIX_SOURCE
     src/buf.c
     src/map.c
     src/ipv6.c
+    src/monitor.c
     src/tcp.c
     src/utils.c
 )
@@ -177,6 +178,7 @@ add_executable(ping_test
     src/arp.c
     src/ip.c
     src/ipv6.c
+    src/monitor.c
     src/icmp.c
     src/net.c
     src/buf.c
@@ -192,6 +194,7 @@ add_executable(ip_reasm_test
     src/arp.c
     src/ip.c
     src/ipv6.c
+    src/monitor.c
     src/icmp.c
     src/net.c
     src/buf.c
@@ -207,6 +210,7 @@ add_executable(ipv6_test
     src/arp.c
     src/ip.c
     src/ipv6.c
+    src/monitor.c
     src/icmp.c
     src/net.c
     src/buf.c
@@ -223,6 +227,7 @@ add_executable(ftp_test
     src/arp.c
     src/ip.c
     src/ipv6.c
+    src/monitor.c
     src/icmp.c
     src/net.c
     src/buf.c
@@ -231,6 +236,22 @@ add_executable(ftp_test
 )
 target_link_libraries(ftp_test ${PCAP})
 target_compile_definitions(ftp_test PUBLIC TEST ICMP TCP)
+
+add_executable(monitor_test
+    testing/monitor_test.c
+    src/ethernet.c
+    src/arp.c
+    src/ip.c
+    src/ipv6.c
+    src/monitor.c
+    src/icmp.c
+    src/net.c
+    src/buf.c
+    src/map.c
+    src/utils.c
+)
+target_link_libraries(monitor_test ${PCAP})
+target_compile_definitions(monitor_test PUBLIC TEST ICMP)
 
 enable_testing()
 
@@ -292,6 +313,11 @@ add_test(
 add_test(
     NAME ftp_test
     COMMAND $<TARGET_FILE:ftp_test>
+)
+
+add_test(
+    NAME monitor_test
+    COMMAND $<TARGET_FILE:monitor_test>
 )
 
 message("Executable files is in ${EXECUTABLE_OUTPUT_PATH}.")

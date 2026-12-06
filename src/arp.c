@@ -1,6 +1,7 @@
 #include "arp.h"
 
 #include "ethernet.h"
+#include "monitor.h"
 #include "net.h"
 
 #include <stdio.h>
@@ -63,6 +64,7 @@ void arp_req(uint8_t *target_ip) {
     *pkt = arp_init_pkt;
     pkt->opcode16 = swap16(ARP_REQUEST);
     memcpy(pkt->target_ip, target_ip, NET_IP_LEN);
+    monitor_record(MON_ARP_TX, sizeof(arp_pkt_t));
     ethernet_out(&txbuf, ether_broadcast_mac, NET_PROTOCOL_ARP);
 }
 
@@ -98,6 +100,7 @@ void arp_in(buf_t *buf, uint8_t *src_mac) {
     // Keep the header intact even if sending reuses the input buffer.
     arp_pkt_t pkt;
     memcpy(&pkt, buf->data, sizeof(pkt));
+    monitor_record(MON_ARP_RX, buf->len);
     uint16_t opcode = swap16(pkt.opcode16);
     if (pkt.hw_type16 != swap16(ARP_HW_ETHER) ||
         pkt.pro_type16 != swap16(NET_PROTOCOL_IP) ||

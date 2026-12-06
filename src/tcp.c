@@ -2,6 +2,7 @@
 
 #include "icmp.h"
 #include "ip.h"
+#include "monitor.h"
 
 #include <assert.h>
 #include <stdbool.h>
@@ -132,6 +133,7 @@ void tcp_out(tcp_conn_t *tcp_conn, buf_t *buf, uint16_t src_port, uint8_t *dst_i
     hdr->uptr = 0;
     hdr->checksum16 = transport_checksum(NET_PROTOCOL_TCP, buf, net_if_ip, dst_ip);
 
+    monitor_record(MON_TCP_TX, buf->len);
     ip_out(buf, dst_ip, NET_PROTOCOL_TCP);
     /* =============================== TODO 1 END =============================== */
 }
@@ -155,6 +157,8 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
     hdr->checksum16 = 0;
     if (transport_checksum(NET_PROTOCOL_TCP, buf, src_ip, net_if_ip) != checksum)
         return;
+
+    monitor_record(MON_TCP_RX, buf->len);
 
     uint8_t *remote_ip = src_ip;
     uint16_t remote_port = swap16(hdr->src_port16);
@@ -205,6 +209,7 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
 
             // TODO: 进行状态转移
             tcp_conn->state = TCP_STATE_ESTABLISHED;
+            monitor_record(MON_TCP_CONN_OPEN, 0);
 
             break;
 
@@ -237,6 +242,7 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
 
             // TODO: 关闭 TCP 连接
             tcp_close_connection(remote_ip, remote_port, host_port);
+            monitor_record(MON_TCP_CONN_CLOSE, 0);
 
             break;
 

@@ -6,6 +6,7 @@
 #include "icmp.h"
 #include "ip.h"
 #include "ipv6.h"
+#include "monitor.h"
 #include "tcp.h"
 #include "udp.h"
 
@@ -42,6 +43,7 @@ int net_init() {
     map_init(&net_table, sizeof(uint16_t), sizeof(net_handler_t), 0, 0, NULL, NULL);
     if (driver_open() == -1)
         return -1;
+    monitor_init();
     ethernet_init();
     arp_init();
     ip_init();
@@ -91,4 +93,5 @@ int net_in(buf_t *buf, uint16_t protocol, uint8_t *src) {
  */
 void net_poll() {
     ethernet_poll();
+    monitor_poll();
 }

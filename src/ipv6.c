@@ -3,6 +3,7 @@
 #include "ethernet.h"
 #include "ip.h"
 #include "map.h"
+#include "monitor.h"
 #include "net.h"
 
 #include <arpa/inet.h>
@@ -248,6 +249,8 @@ void ipv6_in(buf_t *buf, uint8_t *src_mac) {
     if (version != IP_VERSION_6 || sizeof(ipv6_hdr_t) + payload_len > buf->len)
         return;
 
+    monitor_record(MON_IPV6_RX, sizeof(ipv6_hdr_t) + payload_len);
+
     if (!ipv6_is_local_dst(hdr.dst_ip))
         return;
 
@@ -283,6 +286,7 @@ void ipv6_out(buf_t *buf, const uint8_t *dst_ip6, uint8_t next_hdr) {
     hdr->hop_limit = IPV6_DEFAULT_HOP_LIMIT;
     memcpy(hdr->src_ip, net_if_ipv6, NET_IPV6_LEN);
     memcpy(hdr->dst_ip, dst_ip6, NET_IPV6_LEN);
+    monitor_record(MON_IPV6_TX, buf->len);
 
     uint8_t *mac = (uint8_t *)map_get(&ndp_table, dst_ip6);
     if (mac) {

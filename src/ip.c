@@ -4,6 +4,7 @@
 #include "ethernet.h"
 #include "icmp.h"
 #include "map.h"
+#include "monitor.h"
 #include "net.h"
 
 #include <string.h>
@@ -185,15 +186,20 @@ void ip_in(buf_t *buf, uint8_t *src_mac) {
     size_t hdr_len = (size_t)hdr->hdr_len * IP_HDR_LEN_PER_BYTE;
     uint16_t total_len = swap16(hdr->total_len16);
     if (hdr->version != IP_VERSION_4 || hdr_len < sizeof(ip_hdr_t) ||
-        total_len < hdr_len || total_len > buf->len)
+        total_len < hdr_len || total_len > buf->len) {
+        monitor_record(MON_IP_ERR, 0);
         return;
+    }
 
     uint16_t saved_checksum = hdr->hdr_checksum16;
     hdr->hdr_checksum16 = 0;
     uint16_t calc_checksum = checksum16((uint16_t *)buf->data, hdr_len);
-    if (calc_checksum != saved_checksum)
+    if (calc_checksum != saved_checksum) {
+        monitor_record(MON_IP_ERR, 0);
         return;
+    }
     hdr->hdr_checksum16 = saved_checksum;
+    monitor_record(MON_IP_RX, total_len);
 
     if (memcmp(hdr->dst_ip, net_if_ip, NET_IP_LEN) != 0)
         return;
@@ -257,6 +263,7 @@ void ip_fragment_out(buf_t *buf, uint8_t *ip, net_protocol_t protocol, int id, u
     memcpy(hdr->dst_ip, ip, NET_IP_LEN);
     hdr->hdr_checksum16 = checksum16((uint16_t *)hdr, sizeof(ip_hdr_t));
 
+    monitor_record(MON_IP_TX, buf->len);
     arp_out(buf, ip);
 }
 

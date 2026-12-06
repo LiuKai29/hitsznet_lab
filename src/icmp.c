@@ -2,6 +2,7 @@
 
 #include "ip.h"
 #include "map.h"
+#include "monitor.h"
 #include "net.h"
 
 #include <stdio.h>
@@ -79,6 +80,7 @@ void icmp_in(buf_t *buf, uint8_t *src_ip) {
     if (buf->len < sizeof(icmp_hdr_t))
         return;
 
+    monitor_record(MON_ICMP_RX, buf->len);
     icmp_hdr_t *hdr = (icmp_hdr_t *)buf->data;
     if (hdr->type == ICMP_TYPE_ECHO_REQUEST) {
         icmp_resp(buf, src_ip);
@@ -185,6 +187,7 @@ void icmp_req(uint8_t *target_ip) {
     map_set(&ping_table, &key, &entry);
     ping_stats.sent++;
 
+    monitor_record(MON_ICMP_TX, txbuf.len);
     ip_out(&txbuf, target_ip, NET_PROTOCOL_ICMP);
 }
 
