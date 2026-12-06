@@ -117,7 +117,22 @@ static inline void tcp_close_connection(uint8_t remote_ip[NET_IP_LEN], uint16_t 
  */
 void tcp_out(tcp_conn_t *tcp_conn, buf_t *buf, uint16_t src_port, uint8_t *dst_ip, uint16_t dst_port, uint8_t flags) {
     /* =============================== TODO 1 BEGIN =============================== */
+    if (buf_add_header(buf, sizeof(tcp_hdr_t)) != 0)
+        return;
 
+    tcp_hdr_t *hdr = (tcp_hdr_t *)buf->data;
+    hdr->src_port16 = swap16(src_port);
+    hdr->dst_port16 = swap16(dst_port);
+    hdr->seq = swap32(tcp_conn->seq);
+    hdr->ack = swap32(tcp_conn->ack);
+    hdr->doff = (sizeof(tcp_hdr_t) / 4) << 4;
+    hdr->flags = flags;
+    hdr->win = swap16(TCP_MAX_WINDOW_SIZE);
+    hdr->checksum16 = 0;
+    hdr->uptr = 0;
+    hdr->checksum16 = transport_checksum(NET_PROTOCOL_TCP, buf, net_if_ip, dst_ip);
+
+    ip_out(buf, dst_ip, NET_PROTOCOL_TCP);
     /* =============================== TODO 1 END =============================== */
 }
 
@@ -160,26 +175,36 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
     /* Step1 ：根据接收包数据更新当前TCP连接内部状态，并填写回复报文的标志部分。 */
 
     uint8_t send_flags = 0;  // 回复报文的标志位字段
+    size_t data_len = (buf->len > tcp_hdr_sz) ? (buf->len - tcp_hdr_sz) : 0;
 
      // 根据当前 TCP 连接的状态进行不同的处理    
     switch (tcp_conn->state) {
         case TCP_STATE_LISTEN:
             // TODO: 仅在收到连接报文时（SYN报文）才做出处理，否则直接返回
+            if (!TCP_FLG_ISSET(recv_flags, TCP_FLG_SYN))
+                return;
 
             // TODO: 初始化 TCP 连接上下文（tcp_conn结构体）的seq字段
+            tcp_conn->seq = tcp_generate_initial_seq();
 
             // TODO: 填写 TCP 连接上下文（tcp_conn结构体）的ack字段
+            tcp_conn->ack = remote_seq + 1;
 
             // TODO: 填写回复标志 send_flags
+            send_flags = TCP_FLG_SYN | TCP_FLG_ACK;
 
             // TODO: 进行状态转移
+            tcp_conn->state = TCP_STATE_SYN_RECEIVED;
 
             break;
 
         case TCP_STATE_SYN_RECEIVED:
             // TODO: 仅在收到确认报文时（ACK报文）才做出处理，否则直接返回
+            if (!TCP_FLG_ISSET(recv_flags, TCP_FLG_ACK))
+                return;
 
             // TODO: 进行状态转移
+            tcp_conn->state = TCP_STATE_ESTABLISHED;
 
             break;
 
@@ -191,17 +216,27 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
                 return;
             }
             // TODO: 计算接收到的数据长度，更新 ACK
+            tcp_conn->ack += bytes_in_flight(data_len, recv_flags & TCP_FLG_FIN);
 
             // TODO: 如果接收报文携带数据，则填写回复标志 send_flags 发送ACK
+            if (data_len > 0)
+                send_flags |= TCP_FLG_ACK;
 
             // TODO: 如果收到 FIN 报文，则增加 send_flags 相应标志位，并且进行状态转移
+            if (TCP_FLG_ISSET(recv_flags, TCP_FLG_FIN)) {
+                send_flags |= TCP_FLG_FIN | TCP_FLG_ACK;
+                tcp_conn->state = TCP_STATE_LAST_ACK;
+            }
 
             break;
 
         case TCP_STATE_LAST_ACK:
             // TODO: 仅在收到确认报文时（ACK报文）才做出处理，否则直接返回
+            if (!TCP_FLG_ISSET(recv_flags, TCP_FLG_ACK))
+                return;
 
             // TODO: 关闭 TCP 连接
+            tcp_close_connection(remote_ip, remote_port, host_port);
 
             break;
 
@@ -212,7 +247,14 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
 
     /* Step2 ：如果接收报文携带数据，则将数据部分交付给上层应用 */
     // TODO
-
+    if (data_len > 0) {
+        if (buf_remove_header(buf, tcp_hdr_sz) != 0)
+            return;
+        tcp_handler_t *handler = (tcp_handler_t *)map_get(&tcp_handler_table, &host_port);
+        if (handler != NULL) {
+            (*handler)(tcp_conn, buf->data, buf->len, remote_ip, remote_port);
+        }
+    }
 
     /* Step3 ：调用tcp_out()发送回复报文，更新TCP连接序列号。 */
     // 如果无需回复，则接收逻辑结束
@@ -226,8 +268,12 @@ void tcp_in(buf_t *buf, uint8_t *src_ip) {
     }
 
     // TODO:  初始化一个新的缓冲区，发送回复报文
+    buf_t tx_buf;
+    buf_init(&tx_buf, 0);
+    tcp_out(tcp_conn, &tx_buf, host_port, remote_ip, remote_port, send_flags);
 
     // TODO: 更新序列号
+    tcp_conn->seq += bytes_in_flight(0, send_flags);
 
     /* =============================== TODO 2 END =============================== */
 }
