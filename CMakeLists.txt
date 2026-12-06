@@ -54,6 +54,7 @@ set(TEST_FIX_SOURCE
     src/net.c
     src/buf.c
     src/map.c
+    src/ipv6.c
     src/tcp.c
     src/utils.c
 )
@@ -168,6 +169,7 @@ add_executable(ping_test
     src/ethernet.c
     src/arp.c
     src/ip.c
+    src/ipv6.c
     src/icmp.c
     src/net.c
     src/buf.c
@@ -182,6 +184,7 @@ add_executable(ip_reasm_test
     src/ethernet.c
     src/arp.c
     src/ip.c
+    src/ipv6.c
     src/icmp.c
     src/net.c
     src/buf.c
@@ -190,6 +193,21 @@ add_executable(ip_reasm_test
 )
 target_link_libraries(ip_reasm_test ${PCAP})
 target_compile_definitions(ip_reasm_test PUBLIC TEST ICMP)
+
+add_executable(ipv6_test
+    testing/ipv6_test.c
+    src/ethernet.c
+    src/arp.c
+    src/ip.c
+    src/ipv6.c
+    src/icmp.c
+    src/net.c
+    src/buf.c
+    src/map.c
+    src/utils.c
+)
+target_link_libraries(ipv6_test ${PCAP})
+target_compile_definitions(ipv6_test PUBLIC TEST ICMP)
 
 enable_testing()
 
@@ -241,6 +259,11 @@ add_test(
 add_test(
     NAME ip_reasm_test
     COMMAND $<TARGET_FILE:ip_reasm_test>
+)
+
+add_test(
+    NAME ipv6_test
+    COMMAND $<TARGET_FILE:ipv6_test>
 )
 
 message("Executable files is in ${EXECUTABLE_OUTPUT_PATH}.")

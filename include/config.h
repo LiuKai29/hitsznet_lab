@@ -28,6 +28,12 @@
 
 #define IP_DEFALUT_TTL 64  // IP默认TTL
 
+#define NET_IF_IPV6                                                                          \
+    {                                                                                        \
+        0xfc, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, \
+            0x00, 0x67                                                                       \
+    }  // 默认IPv6地址 (fc00::67)
+
 #define BUF_MAX_LEN (2 * UINT16_MAX + UINT8_MAX)  // buf最大长度
 
 #define MAP_MAX_LEN (16 * BUF_MAX_LEN)  // map最大长度

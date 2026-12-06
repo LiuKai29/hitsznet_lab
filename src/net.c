@@ -5,6 +5,7 @@
 #include "ethernet.h"
 #include "icmp.h"
 #include "ip.h"
+#include "ipv6.h"
 #include "tcp.h"
 #include "udp.h"
 
@@ -25,6 +26,7 @@ uint8_t net_if_mac[NET_MAC_LEN] = NET_IF_MAC;
  *
  */
 uint8_t net_if_ip[NET_IP_LEN] = NET_IF_IP;
+uint8_t net_if_ipv6[NET_IPV6_LEN] = NET_IF_IPV6;
 
 /**
  * @brief 网卡接收和发送缓冲区
@@ -43,6 +45,7 @@ int net_init() {
     ethernet_init();
     arp_init();
     ip_init();
+    ipv6_init();
 #ifdef ICMP
     icmp_init();
 #endif

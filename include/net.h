@@ -10,10 +10,13 @@
 typedef enum net_protocol {
     NET_PROTOCOL_ARP = 0x0806,
     NET_PROTOCOL_IP = 0x0800,
+    NET_PROTOCOL_IPV6 = 0x86DD,
 #ifdef ICMP
     NET_PROTOCOL_ICMP = 1,
+    NET_PROTOCOL_ICMPV6 = 58,
 #else
     NET_PROTOCOL_ICMP = 0xff,
+    NET_PROTOCOL_ICMPV6 = 0xfe,
 #endif
 #ifdef UDP
     NET_PROTOCOL_UDP = 17,
@@ -29,11 +32,13 @@ typedef enum net_protocol {
 
 typedef void (*net_handler_t)(buf_t *buf, uint8_t *src);
 
-#define NET_MAC_LEN 6  // mac地址长度
-#define NET_IP_LEN 4   // ip地址长度
+#define NET_MAC_LEN 6   // mac地址长度
+#define NET_IP_LEN 4    // ip地址长度
+#define NET_IPV6_LEN 16 // ipv6地址长度
 
 extern uint8_t net_if_mac[NET_MAC_LEN];
 extern uint8_t net_if_ip[NET_IP_LEN];
+extern uint8_t net_if_ipv6[NET_IPV6_LEN];
 extern buf_t rxbuf, txbuf;  // 一个buf足够单线程使用
 
 int net_init();
