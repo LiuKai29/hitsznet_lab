@@ -48,6 +48,13 @@ add_executable(ping
 target_link_libraries(ping ${PCAP})
 target_compile_definitions(ping PRIVATE ICMP)
 
+add_executable(ftp_server
+    ${DIR_SRCS}
+    ./app/ftp_server.c
+)
+target_link_libraries(ftp_server ${PCAP})
+target_compile_definitions(ftp_server PRIVATE ICMP TCP)
+
 set(TEST_FIX_SOURCE 
     testing/faker/driver.c 
     testing/global.c
@@ -209,6 +216,22 @@ add_executable(ipv6_test
 target_link_libraries(ipv6_test ${PCAP})
 target_compile_definitions(ipv6_test PUBLIC TEST ICMP)
 
+add_executable(ftp_test
+    testing/ftp_test.c
+    src/ftp.c
+    src/ethernet.c
+    src/arp.c
+    src/ip.c
+    src/ipv6.c
+    src/icmp.c
+    src/net.c
+    src/buf.c
+    src/map.c
+    src/utils.c
+)
+target_link_libraries(ftp_test ${PCAP})
+target_compile_definitions(ftp_test PUBLIC TEST ICMP TCP)
+
 enable_testing()
 
 add_test(
@@ -264,6 +287,11 @@ add_test(
 add_test(
     NAME ipv6_test
     COMMAND $<TARGET_FILE:ipv6_test>
+)
+
+add_test(
+    NAME ftp_test
+    COMMAND $<TARGET_FILE:ftp_test>
 )
 
 message("Executable files is in ${EXECUTABLE_OUTPUT_PATH}.")
