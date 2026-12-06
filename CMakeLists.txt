@@ -253,6 +253,22 @@ add_executable(monitor_test
 target_link_libraries(monitor_test ${PCAP})
 target_compile_definitions(monitor_test PUBLIC TEST ICMP)
 
+add_executable(ipv6_only_test
+    testing/ipv6_only_test.c
+    src/ethernet.c
+    src/arp.c
+    src/ip.c
+    src/ipv6.c
+    src/monitor.c
+    src/icmp.c
+    src/net.c
+    src/buf.c
+    src/map.c
+    src/utils.c
+)
+target_link_libraries(ipv6_only_test ${PCAP})
+target_compile_definitions(ipv6_only_test PUBLIC TEST ICMP IPV6_ONLY)
+
 enable_testing()
 
 add_test(
@@ -318,6 +334,11 @@ add_test(
 add_test(
     NAME monitor_test
     COMMAND $<TARGET_FILE:monitor_test>
+)
+
+add_test(
+    NAME ipv6_only_test
+    COMMAND $<TARGET_FILE:ipv6_only_test>
 )
 
 message("Executable files is in ${EXECUTABLE_OUTPUT_PATH}.")

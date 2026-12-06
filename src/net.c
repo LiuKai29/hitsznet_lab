@@ -45,8 +45,10 @@ int net_init() {
         return -1;
     monitor_init();
     ethernet_init();
+#ifndef IPV6_ONLY
     arp_init();
     ip_init();
+#endif
     ipv6_init();
 #ifdef ICMP
     icmp_init();
